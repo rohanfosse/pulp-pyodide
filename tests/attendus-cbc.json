@@ -1,0 +1,179 @@
+{
+  "cas": {
+    "impossible": {
+      "statut": "Infeasible"
+    },
+    "non_borne_continu": {
+      "statut": "Unbounded"
+    },
+    "non_borne_entier": {
+      "statut": "Unbounded"
+    },
+    "pl_bornes_seules": {
+      "dj": {
+        "x": 2.0,
+        "y": 1.0
+      },
+      "objectif": 12.0,
+      "pi": {
+        "large": -0.0
+      },
+      "slack": {
+        "large": 3.0
+      },
+      "statut": "Optimal",
+      "valeurs": {
+        "x": 5.0,
+        "y": 2.0
+      }
+    },
+    "pl_maximisation": {
+      "dj": {
+        "x": 0.0,
+        "y": -1.0
+      },
+      "objectif": 12.0,
+      "pi": {
+        "four": -0.0,
+        "heures": 3.0,
+        "minimum": -0.0
+      },
+      "slack": {
+        "four": 2.0,
+        "heures": -0.0,
+        "minimum": -3.0
+      },
+      "statut": "Optimal",
+      "valeurs": {
+        "x": 4.0,
+        "y": 0.0
+      }
+    },
+    "pl_minimisation": {
+      "dj": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "objectif": 9.0,
+      "pi": {
+        "energie": 1.5,
+        "proteines": 0.5
+      },
+      "slack": {
+        "energie": -0.0,
+        "proteines": -0.0
+      },
+      "statut": "Optimal",
+      "valeurs": {
+        "x": 3.0,
+        "y": 1.0
+      }
+    },
+    "pl_variable_libre_et_egalite": {
+      "dj": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "objectif": -7.0,
+      "pi": {
+        "plancher": 2.0,
+        "somme": -1.0
+      },
+      "slack": {
+        "plancher": -0.0,
+        "somme": -0.0
+      },
+      "statut": "Optimal",
+      "valeurs": {
+        "x": -3.0,
+        "y": 4.0
+      }
+    },
+    "plne_binaires": {
+      "dj": {
+        "b0": 1.0,
+        "b1": 2.0,
+        "b2": 3.0
+      },
+      "objectif": 5.0,
+      "pi": {
+        "deux_au_plus": -0.0
+      },
+      "slack": {
+        "deux_au_plus": -0.0
+      },
+      "statut": "Optimal",
+      "valeurs": {
+        "b0": 0.0,
+        "b1": 1.0,
+        "b2": 1.0
+      }
+    },
+    "plne_mixte": {
+      "dj": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "objectif": 20.75,
+      "pi": {
+        "machine": 0.75,
+        "main_d_oeuvre": -0.0
+      },
+      "slack": {
+        "machine": -0.0,
+        "main_d_oeuvre": 1.5
+      },
+      "statut": "Optimal",
+      "valeurs": {
+        "x": 4.0,
+        "y": 0.25
+      }
+    },
+    "plne_relaxation": {
+      "dj": {
+        "o0": 0.71428571,
+        "o1": -0.0,
+        "o2": -0.42857143,
+        "o3": 2.4285714
+      },
+      "objectif": 21.71428577,
+      "pi": {
+        "poids": 1.8571429
+      },
+      "slack": {
+        "poids": -0.0
+      },
+      "statut": "Optimal",
+      "valeurs": {
+        "o0": 1.0,
+        "o1": 0.28571429,
+        "o2": 0.0,
+        "o3": 1.0
+      }
+    },
+    "plne_sac_a_dos": {
+      "dj": {
+        "o0": 10.0,
+        "o1": 13.0,
+        "o2": 7.0,
+        "o3": 8.0
+      },
+      "objectif": 21.0,
+      "pi": {
+        "poids": -0.0
+      },
+      "slack": {
+        "poids": -0.0
+      },
+      "statut": "Optimal",
+      "valeurs": {
+        "o0": 0.0,
+        "o1": 1.0,
+        "o2": 0.0,
+        "o3": 1.0
+      }
+    }
+  },
+  "pulp": "3.3.2",
+  "solveur": "cbc"
+}
