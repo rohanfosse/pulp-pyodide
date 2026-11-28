@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pulp-pyodide : PuLP dans le navigateur</title>
+<meta name="description" content="Écrire un modèle PuLP et le résoudre dans la page, sans serveur : Pyodide et HiGHS.">
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --fond: #fbfaf7; --carte: #ffffff; --encre: #1f2430; --doux: #565e6e; --trait: #e3e0d8;
+  --accent: #2357a4; --accent-encre: #ffffff; --code: #f4f2ec; --erreur: #a3271c;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fond: #15181e; --carte: #1c2028; --encre: #e8eaef; --doux: #a4abb8; --trait: #2c313c;
+          --accent: #7aa7ec; --accent-encre: #10131a; --code: #232832; --erreur: #f08c80; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--encre);
+       font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 48px; }
+header h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.01em; }
+header p { margin: 6px 0 0; color: var(--doux); max-width: 70ch; }
+.barre { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 24px 0 12px; }
+select, button { font: inherit; border-radius: 8px; border: 1px solid var(--trait); background: var(--carte);
+                 color: var(--encre); padding: 8px 12px; }
+button.principal { background: var(--accent); color: var(--accent-encre); border-color: var(--accent); font-weight: 600; }
+button:disabled { opacity: .55; cursor: progress; }
+#etat { color: var(--doux); font-size: .92rem; }
+.grille { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .grille { grid-template-columns: 1.15fr 1fr; } }
+.panneau { background: var(--carte); border: 1px solid var(--trait); border-radius: 10px; overflow: hidden;
+           display: flex; flex-direction: column; min-height: 420px; }
+.panneau h2 { margin: 0; padding: 10px 14px; font-size: .85rem; font-weight: 600; color: var(--doux);
+              border-bottom: 1px solid var(--trait); text-transform: uppercase; letter-spacing: .04em; }
+textarea, pre { flex: 1; margin: 0; padding: 14px; border: 0; background: var(--code); color: var(--encre);
+                font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; tab-size: 4; }
+textarea { resize: vertical; outline: none; min-height: 460px; white-space: pre; overflow: auto; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+pre .erreur { color: var(--erreur); }
+.visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+footer { margin-top: 28px; color: var(--doux); font-size: .88rem; }
+footer a, header a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>pulp-pyodide</h1>
+  <p>Un modèle PuLP ordinaire, résolu dans la page : Pyodide exécute Python, HiGHS (par scipy) remplace CBC.
+     Aucun serveur ne voit le modèle.</p>
+</header>
+
+<div class="barre">
+  <label for="exemple" class="visuellement-cache">Exemple</label>
+  <select id="exemple"></select>
+  <button id="resoudre" class="principal" disabled>Résoudre</button>
+  <span id="etat" role="status">Chargement de Pyodide…</span>
+</div>
+
+<div class="grille">
+  <section class="panneau">
+    <h2>Modèle</h2>
+    <textarea id="code" spellcheck="false" wrap="off" aria-label="Code Python du modèle"></textarea>
+  </section>
+  <section class="panneau">
+    <h2>Sortie</h2>
+    <pre id="sortie" aria-live="polite"></pre>
+  </section>
+</div>
+
+<footer id="pied">
+  Source, essais et conformité avec CBC : <a href="https://github.com/rohanfosse/pulp-pyodide">github.com/rohanfosse/pulp-pyodide</a>.
+</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.29.0/full/pyodide.js"></script>
+<script>
+const ROUE = "pulp-3.3.2+pyodide.1-py3-none-any.whl";
+
+const EXEMPLES = {
+  "Programme linéaire et prix duaux": `from pulp import LpProblem, LpMaximize, LpVariable, LpStatus, value
+
+# Un maraîcher partage 12 ha entre tomates et courgettes.
+# Marge par hectare : 2 400 € et 1 600 €.
+# Travail : 600 h en tout, 60 h/ha (tomates) et 30 h/ha (courgettes).
+# Eau : 9 000 m³ en tout, 900 m³/ha et 500 m³/ha.
+p = LpProblem("parcelles", LpMaximize)
+tomates = LpVariable("tomates", lowBound=0)
+courgettes = LpVariable("courgettes", lowBound=0)
+
+p += 2400 * tomates + 1600 * courgettes
+p += tomates + courgettes <= 12, "surface"
+p += 60 * tomates + 30 * courgettes <= 600, "travail"
+p += 900 * tomates + 500 * courgettes <= 9000, "eau"
+
+p.solve()
+print("Statut :", LpStatus[p.status])
+print(f"Marge : {value(p.objective):.0f} €")
+print(f"Tomates : {tomates.varValue:.2f} ha, courgettes : {courgettes.varValue:.2f} ha")
+print()
+for nom, c in p.constraints.items():
+    print(f"{nom:8} prix dual {c.pi:8.2f}   reste {c.slack:8.2f}")
+`,
+  "Nombres entiers : sac à dos": `from pulp import LpProblem, LpMaximize, LpVariable, LpBinary, lpSum, LpStatus, value
+
+# Une randonneuse emporte au plus 6 kg.
+# Chaque objet a un poids (kg) et une utilité.
+objets = {
+    "tente": (2.4, 9), "réchaud": (0.9, 6), "eau 1,5 L": (1.5, 8),
+    "doudoune": (0.7, 5), "appareil photo": (1.1, 3),
+    "trousse de secours": (0.4, 7), "livre": (0.5, 2),
+}
+p = LpProblem("sac", LpMaximize)
+prendre = {o: LpVariable(o.replace(" ", "_").replace(",", ""), cat=LpBinary) for o in objets}
+
+p += lpSum(utilite * prendre[o] for o, (_, utilite) in objets.items())
+p += lpSum(poids * prendre[o] for o, (poids, _) in objets.items()) <= 6, "poids"
+
+p.solve()
+print("Statut :", LpStatus[p.status], "; utilité :", value(p.objective))
+for o, v in prendre.items():
+    if v.varValue == 1:
+        print(" -", o, objets[o][0], "kg")
+print("Poids :", round(sum(objets[o][0] for o, v in prendre.items() if v.varValue == 1), 1), "kg")
+`,
+  "Affectation": `from pulp import LpProblem, LpMinimize, LpVariable, LpBinary, lpSum, LpStatus, value
+
+# Quatre missions, quatre personnes : le temps (heures) de chacune
+# pour chaque mission. Une mission par personne, une personne par mission.
+temps = {
+    "Alice":  {"audit": 9, "formation": 2, "migration": 7, "support": 8},
+    "Bruno":  {"audit": 6, "formation": 4, "migration": 3, "support": 7},
+    "Chloé":  {"audit": 5, "formation": 8, "migration": 1, "support": 8},
+    "David":  {"audit": 7, "formation": 6, "migration": 9, "support": 4},
+}
+personnes, missions = list(temps), list(temps["Alice"])
+p = LpProblem("affectation", LpMinimize)
+x = {(a, m): LpVariable(f"x_{a}_{m}", cat=LpBinary) for a in personnes for m in missions}
+
+p += lpSum(temps[a][m] * x[a, m] for a in personnes for m in missions)
+for a in personnes:
+    p += lpSum(x[a, m] for m in missions) == 1, f"une_mission_{a}"
+for m in missions:
+    p += lpSum(x[a, m] for a in personnes) == 1, f"une_personne_{m}"
+
+p.solve()
+print("Statut :", LpStatus[p.status], "; temps total :", value(p.objective), "h")
+for (a, m), v in x.items():
+    if v.varValue == 1:
+        print(f" {a:6} -> {m}")
+`,
+};
+
+const choix = document.getElementById("exemple");
+const code = document.getElementById("code");
+const sortie = document.getElementById("sortie");
+const etat = document.getElementById("etat");
+const bouton = document.getElementById("resoudre");
+for (const nom of Object.keys(EXEMPLES)) choix.add(new Option(nom, nom));
+code.value = EXEMPLES[choix.value];
+choix.addEventListener("change", () => { code.value = EXEMPLES[choix.value]; sortie.textContent = ""; });
+
+function ecrire(texte, classe) {
+  const span = document.createElement("span");
+  if (classe) span.className = classe;
+  span.textContent = texte + "\n";
+  sortie.appendChild(span);
+}
+
+const pret = (async () => {
+  const debut = performance.now();
+  const pyodide = await loadPyodide();
+  etat.textContent = "Chargement de numpy et scipy…";
+  await pyodide.loadPackage(["numpy", "scipy", "micropip"]);
+  etat.textContent = "Installation de la roue PuLP…";
+  const adresse = new URL(ROUE, location.href).href;
+  await pyodide.runPythonAsync(`import micropip\nawait micropip.install(${JSON.stringify(adresse)})`);
+  const versions = JSON.parse(pyodide.runPython(
+    "import json, sys, scipy, pulp; json.dumps([sys.version.split()[0], scipy.__version__, pulp.__version__])"));
+  pyodide.setStdout({ batched: (t) => ecrire(t) });
+  pyodide.setStderr({ batched: (t) => ecrire(t, "erreur") });
+  etat.textContent = `Prêt en ${((performance.now() - debut) / 1000).toFixed(1)} s · Pyodide ${pyodide.version}, ` +
+                     `Python ${versions[0]}, scipy ${versions[1]}, PuLP ${versions[2]}`;
+  bouton.disabled = false;
+  return pyodide;
+})().catch((e) => { etat.textContent = "Échec du chargement : " + e.message; throw e; });
+
+bouton.addEventListener("click", async () => {
+  const pyodide = await pret;
+  bouton.disabled = true;
+  sortie.textContent = "";
+  const debut = performance.now();
+  try {
+    await pyodide.runPythonAsync(code.value);
+    ecrire(`\n(exécuté en ${Math.round(performance.now() - debut)} ms)`);
+  } catch (e) {
+    ecrire(String(e.message ?? e).trim().split("\n").slice(-4).join("\n"), "erreur");
+  } finally {
+    bouton.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
