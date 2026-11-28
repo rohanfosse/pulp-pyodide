@@ -1,0 +1,47 @@
+name: essais
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cpython:
+    name: CPython ${{ matrix.python }}, conformité avec CBC
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Dépendances (PuLP 3.3.2 complet, pour les valeurs de CBC)
+        run: pip install numpy scipy pytest "pulp==3.3.2"
+      - name: Construire la roue
+        run: python scripts/construire.py
+      - name: Essais
+        run: python -m pytest -q
+
+  pyodide:
+    name: Pyodide 0.29.0
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Construire la roue
+        run: python scripts/construire.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: La roue sous Pyodide
+        run: node tests/pyodide/essai.mjs

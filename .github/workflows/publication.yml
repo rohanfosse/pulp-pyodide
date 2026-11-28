@@ -1,0 +1,60 @@
+name: publication
+
+# Sur main : la démonstration et la roue sur GitHub Pages (dépôt public seulement).
+# Sur une étiquette vX.Y.Z : la roue et son empreinte jointes à la version GitHub.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  pages:
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Construire la roue
+        run: python scripts/construire.py
+      - name: Assembler le site
+        run: |
+          mkdir site
+          cp demo/index.html dist/*.whl site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploiement
+        uses: actions/deploy-pages@v4
+
+  version:
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Construire la roue
+        run: |
+          python scripts/construire.py
+          cd dist && sha256sum *.whl > SHA256SUMS
+      - name: Joindre la roue à la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Voir CHANGELOG.md."
+          gh release upload "$GITHUB_REF_NAME" dist/*.whl dist/SHA256SUMS --clobber
