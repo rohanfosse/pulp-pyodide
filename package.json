@@ -1,0 +1,12 @@
+{
+  "name": "pulp-pyodide-essais",
+  "private": true,
+  "description": "Essai de la roue sous Pyodide (tests/pyodide/essai.mjs)",
+  "type": "module",
+  "scripts": {
+    "essai:pyodide": "node tests/pyodide/essai.mjs"
+  },
+  "devDependencies": {
+    "pyodide": "0.29.0"
+  }
+}
