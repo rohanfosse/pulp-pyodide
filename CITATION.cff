@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "Pour citer ce logiciel, merci d'employer ces métadonnées."
+type: software
+title: "pulp-pyodide : PuLP dans le navigateur"
+abstract: >-
+  Une roue de PuLP 3.3.2 pour Pyodide : la modélisation PuLP inchangée, la résolution confiée à HiGHS par
+  scipy.optimize à la place de CBC, avec les conventions de CBC pour les prix duaux, les écarts et les
+  coûts réduits, vérifiées contre CBC sous CPython et sous Pyodide.
+authors:
+  - family-names: "Fossé"
+    given-names: "Rohan"
+    orcid: "https://orcid.org/0009-0002-2195-0198"
+repository-code: "https://github.com/rohanfosse/pulp-pyodide"
+url: "https://rohanfosse.github.io/pulp-pyodide/"
+license: MIT
+version: "1.0.0"
+date-released: "2026-11-28"
+keywords:
+  - pulp
+  - pyodide
+  - highs
+  - linear-programming
+  - mixed-integer-programming
+  - operations-research
+  - webassembly
